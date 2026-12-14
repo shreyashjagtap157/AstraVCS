@@ -5,6 +5,7 @@ edition = "2021"
 publish = false
 license = "UNLICENSED"
 description = "Executable reference model for AstraVCS semantic identities and repository operations"
+rust-version = "1.75"
 
 [dependencies]
 sha2 = "0.10"

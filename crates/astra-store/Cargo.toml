@@ -5,6 +5,7 @@ edition = "2021"
 publish = false
 license = "UNLICENSED"
 description = "Bootstrap durable loose-object store for AstraVCS"
+rust-version = "1.75"
 
 [dependencies]
 astra-model = { path = "../astra-model" }
