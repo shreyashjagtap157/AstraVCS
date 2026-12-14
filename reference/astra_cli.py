@@ -32,7 +32,7 @@ def main(argv=None)->int:
     x=sub.add_parser('fetch'); x.add_argument('remote',nargs='?',default='origin')
     x=sub.add_parser('push'); x.add_argument('remote',nargs='?',default='origin'); x.add_argument('branch',nargs='?'); x.add_argument('--force',action='store_true')
     x=sub.add_parser('pull'); x.add_argument('remote',nargs='?',default='origin')
-    x=sub.add_parser('merge'); x.add_argument('revision',nargs='?'); x.add_argument('--abort',action='store_true'); x.add_argument('--continue',dest='cont',action='store_true')
+    x=sub.add_parser('merge'); x.add_argument('revision',nargs='?'); x.add_argument('--abort',action='store_true'); x.add_argument('--continue',dest='cont',action='store_true'); x.add_argument('--status',action='store_true')
     x=sub.add_parser('resolve'); x.add_argument('conflict_id'); x.add_argument('path'); x.add_argument('source',nargs='?'); x.add_argument('--delete',action='store_true')
     sub.add_parser('fsck'); sub.add_parser('recover-head'); sub.add_parser('reconcile-head'); sub.add_parser('migrate-format'); sub.add_parser('daemon'); x=sub.add_parser('resolve-head'); x.add_argument('--ref',action='append',default=[]); x.add_argument('--workspace',action='append',default=[]); sub.add_parser('head')
     a=p.parse_args(argv)
@@ -54,7 +54,13 @@ def main(argv=None)->int:
             r=remote_push(repo,a.remote,branch,force=a.force); print(r['status'], r['revision']); return 0
         if a.cmd=='merge':
             engine=MergeEngine(repo)
-            if a.abort: print('aborted' if abort_conflicted_merge(engine,ws) else 'no merge in progress')
+            if a.status:
+                from astra_merge import _read_merge_state
+                try: st=_read_merge_state(engine,ws)
+                except Exception: print('no merge in progress'); return 0
+                print(f"merge {st['right']} into {st['left']}")
+                for c in st['conflicts']: print(('resolved ' if c in st['resolutions'] else 'unresolved ')+c)
+            elif a.abort: print('aborted' if abort_conflicted_merge(engine,ws) else 'no merge in progress')
             elif a.cont: print(continue_conflicted_merge(engine,ws))
             elif a.revision:
                 r=begin_conflicted_merge(engine,ws,a.revision)
@@ -69,7 +75,12 @@ def main(argv=None)->int:
             resolve_conflict(MergeEngine(repo),ws,a.conflict_id,path=_b(a.path),data=data,delete=a.delete)
             print('resolved'); return 0
         if a.cmd=='pull':
-            r=remote_pull(repo,a.remote); print(r['status'], r.get('revision','')); return 0
+            r=remote_pull(repo,a.remote)
+            if r['status']=='conflicted':
+                for c in r['conflicts']: print('conflict', c)
+                print('pull conflicted; resolve with `astra resolve <conflict-id> <path> <merged-file>`, then `astra merge --continue`')
+            else: print(r['status'], r.get('revision',''))
+            return 0
         if a.cmd=='status':
             rows=ws.status(); [print(f'{r.state:8} {os.fsdecode(r.path)}') for r in rows];
             if not rows: print('clean')

@@ -9,6 +9,11 @@
 - Added `astra merge <rev>|--continue|--abort` and `astra resolve <conflict-id> <path> [source|--delete]`.
 - Push is incremental: the client asks the server which objects it already reaches and uploads only the rest.
 - Verified end to end over real HTTP: a separate `tools/serve.py` process, with clone, commit, push, fetch, and pull driven through the CLI.
+- Added `bin/astra`, a launcher for the reference CLI (`bin/astra <command>`).
+- Added `astra merge --status`; `astra pull` now lists conflict IDs when a merge is recorded.
+- Fixed: transport failures during capability negotiation were reported as "invalid server compatibility descriptor"; they now surface as connection errors.
+- Dogfooding: a snapshot of this repository (249 files) was imported, committed, pushed to a live server, and cloned back. All file hashes matched, and `fsck` reported 0 missing and 0 corrupt objects. A two-clone conflicting pull, resolve, continue, and push workflow was also verified over HTTP.
+- Tests: `tests/reference/test_cli_dogfood.py` (2 tests).
 - Bearer tokens are read from `ASTRA_TOKEN` and are never written to the repository.
 - Added `HTTPSyncClient.list_refs` and `HTTPSyncClient.update_ref`.
 - Tests: `tests/reference/test_remote_porcelain.py` (8 tests against a live in-process server). Python reference suite: 287 tests passing.

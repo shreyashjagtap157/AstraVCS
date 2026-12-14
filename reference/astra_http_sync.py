@@ -16,6 +16,7 @@ class HTTPSyncClient:
  def capabilities(self):
   try:return CompatibilityDescriptor.from_dict(json.loads(self._request('GET','/v1/capabilities')))
   except CompatibilityError:raise
+  except HTTPSyncError:raise
   except Exception as exc:raise HTTPSyncError('invalid server compatibility descriptor') from exc
  def negotiate(self,local=CURRENT_COMPATIBILITY):
   try:return local.negotiate(self.capabilities())
