@@ -3,6 +3,9 @@
 
 ## Unreleased (remote porcelain)
 
+- Added `.github/workflows/validate.yml`: runs `tools/validate.py` and `tools/self_host_check.py` on push to main and on pull requests, with Rust pinned to 1.75.
+- Crates declare `rust-version = "1.75"`.
+
 - Added `astra remote add|remove|list`, `astra clone`, `astra fetch`, `astra push [--force]`, and `astra pull` over the authenticated HTTP sync transport (`reference/astra_remote.py`).
 - Push publishes each branch with a server-side compare-and-swap, refuses non-fast-forward updates unless `--force` is given, and never overwrites concurrent remote changes silently.
 - Pull fast-forwards when possible. A diverged branch is merged; conflicts are recorded as a resumable merge and the branch is left unchanged until the merge is resolved and continued.
