@@ -24,14 +24,14 @@ def _iter_semantic(repo):
 
 def _digest(data:bytes)->str:return sha256(data).hexdigest()
 
-def create_portable_bundle(repo,path):
+def create_portable_bundle(repo,path,*,exclude=frozenset()):
  semantics=[];contents={}
  for typ,oid,value in _iter_semantic(repo):
-  if typ==ObjectType.CONTENT:continue
+  if typ==ObjectType.CONTENT or oid in exclude:continue
   raw=encode_semantic(value).encode();semantics.append((typ,oid,raw,_digest(raw)))
   if typ==ObjectType.TREE:
    for _,e in value.entries:
-    if e.content_id and e.content_id not in contents:
+    if e.content_id and e.content_id not in contents and e.content_id not in exclude:
      try:data=repo.get_content(e.content_id)
      except Exception as exc:raise PortableBundleError(f'referenced content unavailable: {e.content_id}') from exc
      contents[e.content_id]=(data,_digest(data))

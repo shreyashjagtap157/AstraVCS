@@ -16,19 +16,31 @@ class HTTPSyncClient:
  def capabilities(self):
   try:return CompatibilityDescriptor.from_dict(json.loads(self._request('GET','/v1/capabilities')))
   except CompatibilityError:raise
+  except HTTPSyncError:raise
   except Exception as exc:raise HTTPSyncError('invalid server compatibility descriptor') from exc
  def negotiate(self,local=CURRENT_COMPATIBILITY):
   try:return local.negotiate(self.capabilities())
   except CompatibilityError as exc:raise HTTPSyncError(str(exc)) from exc
+ def list_refs(self,repo_name):
+  data=json.loads(self._request('GET',f'/v1/repos/{repo_name}/refs'))
+  return {n.encode('utf-8','surrogateescape'):o for n,o in data['refs']}
+ def update_ref(self,repo_name,ref,revision,*,expected_old):
+  body=json.dumps({'ref':ref.decode('utf-8','surrogateescape'),'revision':revision,'expected_old':expected_old},separators=(',',':')).encode()
+  return json.loads(self._request('POST',f'/v1/repos/{repo_name}/refs',body,'application/json'))
  def fetch_bundle(self,repo_name,destination_repo):
   raw=self._request('GET',f'/v1/repos/{repo_name}/bundle')
   with tempfile.TemporaryDirectory() as td:
    bundle_path=str(Path(td)/'bundle.astra')
    Path(bundle_path).write_bytes(raw);return apply_portable_bundle(destination_repo,bundle_path,publish_refs=False)
- def push_bundle(self,repo_name,source_repo):
+ def server_object_ids(self,repo_name):
+  body=json.dumps({'include_content':True,'path_prefixes':[]},separators=(',',':')).encode()
+  data=json.loads(self._request('POST',f'/v1/repos/{repo_name}/sync/plan',body,'application/json'))
+  return {oid for _,oid in data['objects']}
+ def push_bundle(self,repo_name,source_repo,*,incremental=True):
+  known=self.server_object_ids(repo_name) if incremental else frozenset()
   with tempfile.TemporaryDirectory() as td:
    bundle_path=str(Path(td)/'bundle.astra')
-   create_portable_bundle(source_repo,bundle_path);raw=Path(bundle_path).read_bytes()
+   create_portable_bundle(source_repo,bundle_path,exclude=frozenset(known));raw=Path(bundle_path).read_bytes()
   return json.loads(self._request('POST',f'/v1/repos/{repo_name}/bundle',raw,'application/vnd.astra.bundle'))
 
 class HTTPPromisor:
