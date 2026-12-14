@@ -20,6 +20,12 @@ class HTTPSyncClient:
  def negotiate(self,local=CURRENT_COMPATIBILITY):
   try:return local.negotiate(self.capabilities())
   except CompatibilityError as exc:raise HTTPSyncError(str(exc)) from exc
+ def list_refs(self,repo_name):
+  data=json.loads(self._request('GET',f'/v1/repos/{repo_name}/refs'))
+  return {n.encode('utf-8','surrogateescape'):o for n,o in data['refs']}
+ def update_ref(self,repo_name,ref,revision,*,expected_old):
+  body=json.dumps({'ref':ref.decode('utf-8','surrogateescape'),'revision':revision,'expected_old':expected_old},separators=(',',':')).encode()
+  return json.loads(self._request('POST',f'/v1/repos/{repo_name}/refs',body,'application/json'))
  def fetch_bundle(self,repo_name,destination_repo):
   raw=self._request('GET',f'/v1/repos/{repo_name}/bundle')
   with tempfile.TemporaryDirectory() as td:
