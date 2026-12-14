@@ -31,10 +31,15 @@ class HTTPSyncClient:
   with tempfile.TemporaryDirectory() as td:
    bundle_path=str(Path(td)/'bundle.astra')
    Path(bundle_path).write_bytes(raw);return apply_portable_bundle(destination_repo,bundle_path,publish_refs=False)
- def push_bundle(self,repo_name,source_repo):
+ def server_object_ids(self,repo_name):
+  body=json.dumps({'include_content':True,'path_prefixes':[]},separators=(',',':')).encode()
+  data=json.loads(self._request('POST',f'/v1/repos/{repo_name}/sync/plan',body,'application/json'))
+  return {oid for _,oid in data['objects']}
+ def push_bundle(self,repo_name,source_repo,*,incremental=True):
+  known=self.server_object_ids(repo_name) if incremental else frozenset()
   with tempfile.TemporaryDirectory() as td:
    bundle_path=str(Path(td)/'bundle.astra')
-   create_portable_bundle(source_repo,bundle_path);raw=Path(bundle_path).read_bytes()
+   create_portable_bundle(source_repo,bundle_path,exclude=frozenset(known));raw=Path(bundle_path).read_bytes()
   return json.loads(self._request('POST',f'/v1/repos/{repo_name}/bundle',raw,'application/vnd.astra.bundle'))
 
 class HTTPPromisor:

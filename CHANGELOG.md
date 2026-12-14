@@ -5,10 +5,13 @@
 
 - Added `astra remote add|remove|list`, `astra clone`, `astra fetch`, `astra push [--force]`, and `astra pull` over the authenticated HTTP sync transport (`reference/astra_remote.py`).
 - Push publishes each branch with a server-side compare-and-swap, refuses non-fast-forward updates unless `--force` is given, and never overwrites concurrent remote changes silently.
-- Pull fast-forwards only; a diverged branch is reported and left unchanged. Integrating divergent history still requires the merge engine, which the CLI does not yet expose.
+- Pull fast-forwards when possible. A diverged branch is merged; conflicts are recorded as a resumable merge and the branch is left unchanged until the merge is resolved and continued.
+- Added `astra merge <rev>|--continue|--abort` and `astra resolve <conflict-id> <path> [source|--delete]`.
+- Push is incremental: the client asks the server which objects it already reaches and uploads only the rest.
+- Verified end to end over real HTTP: a separate `tools/serve.py` process, with clone, commit, push, fetch, and pull driven through the CLI.
 - Bearer tokens are read from `ASTRA_TOKEN` and are never written to the repository.
 - Added `HTTPSyncClient.list_refs` and `HTTPSyncClient.update_ref`.
-- Tests: `tests/reference/test_remote_porcelain.py` (6 tests against a live in-process server). Python reference suite: 285 tests passing.
+- Tests: `tests/reference/test_remote_porcelain.py` (8 tests against a live in-process server). Python reference suite: 287 tests passing.
 
 ## [Unreleased]
 

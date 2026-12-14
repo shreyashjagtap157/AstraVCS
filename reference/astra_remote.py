@@ -10,7 +10,8 @@ Security and correctness rules:
 - Push publishes each branch with a compare-and-swap against the value the
   remote reported, so concurrent remote updates are never overwritten.
   Non-fast-forward pushes are refused unless force is requested explicitly.
-- Pull fast-forwards only. A divergent branch is reported and left untouched.
+- Pull fast-forwards when possible. A divergent branch is merged; conflicts are
+  recorded as a resumable merge and the branch is left untouched until resolved.
 """
 from __future__ import annotations
 
@@ -149,10 +150,17 @@ def pull(repo: AstraRepository, name: str, token: str | None = None) -> dict:
     local_oid = dict(ws.list_branches())[branch]
     if local_oid == remote_oid or _is_ancestor(repo, remote_oid, local_oid):
         return {"status": "up-to-date", "revision": local_oid}
-    if not _is_ancestor(repo, local_oid, remote_oid):
-        raise RemoteError("branch has diverged from the remote; integrate with merge before pulling")
-    ws.checkout(remote_oid, ref=current, force=False)
-    return {"status": "fast-forwarded", "old": local_oid, "revision": remote_oid}
+    if _is_ancestor(repo, local_oid, remote_oid):
+        ws.checkout(remote_oid, ref=current, force=False)
+        return {"status": "fast-forwarded", "old": local_oid, "revision": remote_oid}
+    # Diverged: integrate with the merge engine. A conflict-free merge commits
+    # directly; conflicts are recorded as a resumable merge in progress and the
+    # branch is not moved until the merge is continued.
+    from astra_merge import MergeEngine, begin_conflicted_merge
+    result = begin_conflicted_merge(MergeEngine(repo), ws, remote_oid)
+    if isinstance(result, str):
+        return {"status": "merged", "old": local_oid, "revision": result}
+    return {"status": "conflicted", "conflicts": list(result)}
 
 
 def clone(url: str, repo_name: str, path: str | os.PathLike, token: str | None = None) -> dict:
