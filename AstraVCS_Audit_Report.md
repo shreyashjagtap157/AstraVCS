@@ -57,7 +57,7 @@ AstraVCS breaks away from Git in profound ways:
 **Reasoning:**
 1. **Pre-release / Research State:** This is explicitly marked as an R&D milestone (`0.62.1.0`). It lacks production-tier security guarantees ("No custom cryptographic primitive is to be treated as production cryptography").
 2. **Ecosystem Momentum:** GitHub, Origin, and Git have decades of ecosystem lock-in (CI/CD, integrations, developer muscle memory).
-3. **Execution Runtime:** It's currently relying heavily on the Python reference implementation for the runtime semantics, rather than the heavily optimized Rust core which seems to be still rolling out its full implementation surface.
+3. **Execution Runtime:** It's currently relying heavily on the Python reference implementation for the runtime semantics, rather than the Rust core, which is a mirrored implementation surface whose qualification is still in progress (see README).
 4. **Not yet Self-Hosting:** The README notes it uses Git as the bootstrap VCS and will not be self-hosting until backup, restore, repair, and scalability gates are met.
 
 **However, in the future? It is highly visionary.**

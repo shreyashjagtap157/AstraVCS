@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Fixed the Python requirements list: `requirements.txt` now lists only third-party packages (internal `reference/` modules are not pip packages), so `pip install -r requirements.txt` succeeds.
+- Replaced the nonexistent `rings` dependency in `astra-model` with `ed25519-dalek` 2.1.1; attestation signature failures now return `SemanticCodecError::InvalidSignature`. Pinned `Cargo.lock` so the workspace builds on rustc 1.75.
+- Replaced `slice::is_sorted` with a stable equivalent so `astra-model` compiles on rustc 1.75.
 - Fixed Rust compilation: added missing `ObjectType::Attestation` and `ObjectType::ReleaseManifest` match arms in `decode_semantic` and enum variants.
 - Fixed Rust `ReleaseManifest` identity to include artifacts and provenance with canonical sentinel ordering.
 - Fixed Rust `ReleaseManifest` validation to enforce sorted unique artifact names and proper field checks.
@@ -10,8 +13,6 @@
 - Fixed Git-to-Astra round-trip semantics and updated documentation to reflect Rust toolchain availability.
 - Updated bootstrap validation matrix and specification canonical ordering notes.
 - Removed trailing whitespace from modified implementation plan.
-
-No unreleased changes after the `v0.10.0` milestone.
 
 ## 0.62.1.0 - Pre-import stale-target fencing for autonomous agents
 
@@ -130,7 +131,7 @@ No unreleased changes after the `v0.10.0` milestone.
 
 - Added a read-only proposal mergeability endpoint that reports draft, target-advance, policy, code-owner, and merge-conflict blockers before mutation.
 - Added non-persisting merge preview mode so mergeability inspection can compute deterministic Conflict IDs without adding Conflict objects to repository storage.
-- Presisted persisted Conflict behavior for actual conflicted-merge workflows.
+- Persisted Conflict behavior for actual conflicted-merge workflows.
 - Added typed web-client mergeability support and regression coverage proving inspection has no repository-object side effects.
 
 ## 0.46.0 - Deterministic review decision policy
