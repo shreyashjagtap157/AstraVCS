@@ -11,7 +11,7 @@ The repository now contains an executable reference implementation covering the 
 `v0.62.1.0` preserves revision-scoped review evidence, verified inline review anchors, protected-ref mergeability and policy enforcement, HA-safe merge queues, Repository Format 1, Bundle V2, compatibility negotiation, signed release sets, shared hosted authorization, and Astra-only continuation qualification from the earlier durable milestones.
 
 
-The Rust crates remain a mirrored implementation surface but Rust qualification is explicitly deferred in this runtime because `cargo`/`rustc` are unavailable. The Python reference implementation is the executable semantic oracle until the Rust toolchain gate can run.
+The Rust crates are a mirrored implementation surface. Rust qualification runs through `cargo test --workspace --all-targets` whenever a toolchain is present; the workspace builds and tests on rustc 1.75 with the pinned `Cargo.lock`. The Python reference implementation remains the executable semantic oracle, and `tools/validate.py` runs both gates when their toolchains are available.
 
 ## Bootstrap strategy
 
@@ -29,4 +29,4 @@ The repository now contains an executable reference implementation covering the 
 
 `v0.62.1.0` preserves revision-scoped review evidence, verified inline review anchors, protected-ref mergeability and policy enforcement, HA-safe merge queues, Repository Format 1, Bundle V2, compatibility negotiation, signed release sets, shared hosted authorization, and Astra-only continuation qualification from the earlier durable milestones.
 
-The Rust crates remain a mirrored implementation surface but Rust qualification is explicitly deferred in this runtime because `cargo`/`rustc` are unavailable. The Python reference implementation is the executable semantic oracle until the Rust toolchain gate can run.
+The Rust crates are a mirrored implementation surface. Rust qualification runs through `cargo test --workspace --all-targets` whenever a toolchain is present; the workspace builds and tests on rustc 1.75 with the pinned `Cargo.lock`. The Python reference implementation remains the executable semantic oracle, and `tools/validate.py` runs both gates when their toolchains are available.
