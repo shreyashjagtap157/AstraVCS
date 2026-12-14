@@ -1,6 +1,8 @@
 # AstraVCS APEX-VCS Specification Compliance Audit
 # Authoritative Requirement Inventory
 
+> **Re-audit notice (v0.62.1.0, December 2026).** The sections *Merge Status*, *Remote/Distributed Compliance Status*, *Critical Gaps*, and the affected *Release Readiness* rows were re-checked against the code and the reference test suite. The original counts and the per-requirement A–H grades in the rest of this file were **not** re-derived and may be stale. Where they conflict with the re-audited sections, the re-audited sections and the CHANGELOG (which records shipped features by version) take precedence. A full per-requirement re-audit is still required before these counts are used as a release gate.
+
 This inventory is built from the specification files in `docs/specifications/` and maps every APEX requirement to its implementation status in the Rust core and Python reference implementation.
 
 ## Specification Source Files
@@ -382,36 +384,44 @@ The inventory correctly retains "Not run" for manual validation across all 105 r
 
 ## Merge Status
 
+*Re-audited December 2026. Evidence: `reference/astra_merge.py`, `reference/astra_change_ops.py` and the passing test modules `tests/reference/test_merge.py`, `test_mergeability.py`, `test_operation_reconcile.py`, `test_change_ops.py` (49 tests across the remote/merge/identity modules passed in this re-run). Only the rows below were re-checked; rows marked 🔲 remain unverified.*
+
 | Merge Type | Status | Evidence |
 |-----------|--------|--------|
-| fast-forward | 🔲 Not run | Not yet tested |
-| three-way merge | ⚠️ B | Merge infrastructure present in astra_merge.py |
-| clean merge | 🔲 Not run | Not yet tested |
-| text conflict | ⚠️ B | Conflict detection works; resolution partial |
-| rename conflict | 🔲 Not run | Not yet tested |
-| delete/modify conflict | 🔲 Not run | Not yet tested |
-| binary conflict | 🔲 Not run | Not yet tested |
-| merge abort | 🔲 Not run | Not yet tested |
-| merge continuation | 🔲 Not run | Not yet tested |
-| unrelated changes | 🔲 Not run | Not yet tested |
-| repeated merge | 🔲 Not run | Not yet tested |
+| fast-forward | ⚠️ B | Ancestor-safe preview (CHANGELOG 0.48); exercised by `test_mergeability.py` |
+| three-way merge | ⚠️ B | `astra_merge.py` three-way engine; `test_merge.py` |
+| clean merge | ⚠️ B | Covered by `test_merge.py`; scope of cases not re-enumerated |
+| text conflict | ⚠️ B | Persisted first-class Conflict objects (CHANGELOG 0.1, 0.11); resolution path covered by `test_merge.py` |
+| rename conflict | 🔲 Not run | Not re-audited |
+| delete/modify conflict | 🔲 Not run | Not re-audited |
+| binary conflict | 🔲 Not run | Not re-audited |
+| merge abort | ⚠️ B | Conflicted-merge abort and continuation (CHANGELOG 0.10); not re-audited against tests |
+| merge continuation | ⚠️ B | Conflicted-merge continuation (CHANGELOG 0.10); not re-audited against tests |
+| unrelated changes | 🔲 Not run | Not re-audited |
+| repeated merge | 🔲 Not run | Not re-audited |
+
+*Correction:* the previous version of this table marked three-way merge, abort, and continuation as absent or untested. The code and CHANGELOG show these exist. The previous "Not yet tested" entries for fast-forward and clean merge were also outdated.
 
 ---
 
 ## Remote/Distributed Compliance Status
 
+*Re-audited December 2026. Evidence: `reference/astra_http_sync.py` (`fetch_bundle`, `push_bundle`), `reference/astra_resumable_sync.py`, `reference/astra_sync.py`, `test_protocol_negotiation.py`, `test_resumable_sync.py`, `test_platform_server.py`, and `reference/astra_cli.py` (no clone/fetch/push/pull subcommands found).*
+
 | Operation | Status | Evidence |
 |----------|--------|--------|
-| clone | 🔲 Not run | Not yet implemented |
-| fetch | 🔲 Not run | Not yet implemented |
-| push | 🔲 Not run | Not yet implemented |
-| pull/integrate | 🔲 Not run | Not yet implemented |
-| remote configuration | 🔲 Not run | Not yet implemented |
-| multiple remotes | 🔲 Not run | Not yet implemented |
-| interrupted transfer | 🔲 Not run | Not yet implemented |
-| resumed transfer | 🔲 Not run | Not yet implemented |
-| divergent remote histories | 🔲 Not run | Not yet implemented |
-| corrupted remote objects | 🔲 Not run | Not yet implemented |
+| clone | 🔲 Not implemented as a CLI command | Bundle restore and HTTP bundle fetch exist; no `clone` porcelain |
+| fetch | ⚠️ C | `fetch_bundle` and resumable HTTP sync exist; no `fetch` porcelain |
+| push | ⚠️ C | `push_bundle` and compare-and-swap ref publication exist; no `push` porcelain |
+| pull/integrate | ⚠️ C | Sync plus merge primitives exist; no `pull` porcelain |
+| remote configuration | 🔲 Not implemented | No remote registry in the CLI |
+| multiple remotes | 🔲 Not implemented | No evidence |
+| interrupted transfer | ⚠️ B | Durable resume cursors and publish-after-complete (CHANGELOG 0.10, 0.11); `test_resumable_sync.py` |
+| resumed transfer | ⚠️ B | As above |
+| divergent remote histories | 🔲 Not re-audited | Reconciliation exists locally (CHANGELOG 0.21, 0.23); remote path not verified |
+| corrupted remote objects | ⚠️ B | ContentID verification before persistence (CHANGELOG 0.10); `test_promised_fetch.py` |
+
+*Correction:* the previous version said remote operations were "not implemented in bootstrap v0" and "local-only". That is out of date. HTTP sync, resumable transfer, and promised-content fetch are implemented. What is still missing is the user-facing clone/fetch/push/pull porcelain and remote configuration.
 
 ---
 
@@ -522,9 +532,9 @@ Given the project's declared release scope (v0.62.1.0 milestone: "immutable auto
 | Security foundations in place | ⚠️ Partial | SHA-256 verified; auth/authorization/key management absent (deliberately deferred) |
 | Windows production qualification | ❌ No | Directory fsync durability not claimed (explicit gap per LOOSE_OBJECT_STORE.md) |
 | Negative/adversarial testing | ❌ No | Not executed in this environment |
-| Merge/integration operations | ⚠️ Partial | Infrastructure present; full merge logic not tested |
-| Remote/distributed operations | ❌ No | Not implemented (bootstrap v0 is local-only) |
-| CLI full suite | ⚠️ Partial | Most operations work; clone/fetch/push/pull not available |
+| Merge/integration operations | ⚠️ Partial | Three-way engine, conflicts, continuation, and abort exist and have tests; rename/delete/binary conflict classes not re-audited |
+| Remote/distributed operations | ⚠️ Partial | HTTP bundle sync, resumable and promised-content transfer implemented; clone/fetch/push/pull CLI porcelain and remote configuration not implemented |
+| CLI full suite | ⚠️ Partial | Most operations work; clone/fetch/push/pull subcommands not available |
 | Production qualification | ❌ No | Not yet meeting production/mission-certified criteria |
 
 **Conclusion**: The implementation is **functional and useful as a research R&D platform** for v0.62.1.0 milestone purposes, but is **not production-qualified** and **not safe for public internet deployment** (per SECURITY.md and the master roadmap's security-first milestone ordering).
@@ -538,11 +548,11 @@ Given the project's declared release scope (v0.62.1.0 milestone: "immutable auto
 | Gap | APEX Requirement | Impact | Estimated Complexity | Blocks Release |
 |-----|-----------------|--------|----------------------|----------------|
 | Windows directory fsync/durability | LOOSE_OBJECT_STORE:96, RFC-6.12 | High (storage integrity on Windows) | Medium (platform-specific implementation) | Yes |
-| Authentication and authorization | RFC-8, Security audit | Critical (security boundary) | High (new infrastructure) | Yes |
-| Key management (storage/rotation/revocation) | Security audit | Critical | High (new infrastructure) | Yes |
-| Merge/three-way merge logic | RFC-2.6/7.12 | High (VCS core functionality) | Medium (implement merge engine) | No (R&D platform sufficient) |
-| Clone/fetch/push/pull remote operations | RFC-8, Master plan Phase 8 | High (distributed VCS) | High (network protocol) | No (R&D platform sufficient) |
-| Divergent operation reconciliation | RFC-7.12/7.13/7.14 | Medium (history integrity) | Medium (deterministic reconciliation) | No (fsck provides some protection) |
+| Authentication and authorization (partially implemented; re-audit 2026-12) | RFC-8, Security audit | Critical (security boundary) | Medium: hashed bearer tokens with expiry and revocation, OIDC ID-token verification, org/role authorization exist (CHANGELOG 0.3, 0.12, 0.36). Remaining: production IdP hardening and review | Yes |
+| Key management (storage/rotation/revocation) (partially implemented; re-audit 2026-12) | Security audit | Critical | Medium/High: token revocation and webhook-secret rotation exist; operator signing-key storage, rotation, and revocation for attestations and release sets remain operator-managed and unimplemented | Yes |
+| Merge/three-way merge logic (engine implemented; rename, delete/modify, and binary conflict cases not re-audited) | RFC-2.6/7.12 | High (VCS core functionality) | Medium (verification of the remaining conflict classes) | No (R&D platform sufficient) |
+| Clone/fetch/push/pull porcelain (transport primitives exist, re-audit 2026-12) | RFC-8, Master plan Phase 8 | High (distributed VCS) | Medium (CLI wiring over existing HTTP sync) | No (R&D platform sufficient) |
+| Divergent operation reconciliation (implemented for two- and N-tip cases, CHANGELOG 0.21–0.23; re-audit 2026-12) | RFC-7.12/7.13/7.14 | Medium (history integrity) | Low: remaining work is verification breadth | No (fsck provides some protection) |
 | v1 schema extensions full verification | RFC-5.12 | Medium (backward compatibility) | Low (complete v1 vector testing) | No |
 | Negative/adversarial test suite | Various | Medium (robustness validation) | Medium (test corpus development) | No (R&D platform sufficient) |
 
