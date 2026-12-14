@@ -64,6 +64,14 @@ def apply_portable_bundle(repo,path,*,publish_refs=False):
   m=_read_manifest(z);v2=m.get('format')==FORMAT_V2
   semantic=m.get('semantic',[]);contents=m.get('contents',[])
   if not isinstance(semantic,list) or not isinstance(contents,list):raise PortableBundleError('malformed semantic bundle inventory')
+  expected={'manifest.json'}
+  for row in semantic:
+   if isinstance(row,list) and len(row)>=2:expected.add(f'semantic/{row[0]}/{row[1]}')
+  for row in contents:
+   cid=row[0] if isinstance(row,list) and row else row
+   if isinstance(cid,str):expected.add(f'content/{cid}')
+  unexpected=[n for n in names if n not in expected]
+  if unexpected:raise PortableBundleError('unexpected bundle entry: '+repr(unexpected[0][:80]))
   for row in semantic:
    if not isinstance(row,list) or len(row)!=(3 if v2 else 2):raise PortableBundleError('malformed semantic inventory entry')
    typ,oid=row[:2]
