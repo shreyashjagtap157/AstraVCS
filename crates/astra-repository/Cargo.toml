@@ -5,6 +5,7 @@ edition = "2021"
 publish = false
 license = "UNLICENSED"
 description = "Bootstrap repository persistence integrating AstraVCS semantic objects with the loose CAS"
+rust-version = "1.75"
 
 [dependencies]
 astra-model = { path = "../astra-model" }
