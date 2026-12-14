@@ -390,7 +390,7 @@ impl ReleaseManifestType {
                 .iter()
                 .map(|(n, _)| String::from_utf8_lossy(n).into_owned())
                 .collect();
-            if !names.is_sorted() {
+            if !names.windows(2).all(|w| w[0] <= w[1]) {
                 return Err(ValidationError::NameTooLong("artifact names not sorted"));
             }
             if names.windows(2).any(|w| w[0] == w[1]) {
