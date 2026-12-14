@@ -5,6 +5,17 @@
 
 This inventory is built from the specification files in `docs/specifications/` and maps every APEX requirement to its implementation status in the Rust core and Python reference implementation.
 
+## Per-Requirement Re-audit: RFC 1-3 (December 2026)
+
+Grades re-checked against code and tests for the RFC 1-3 group. Changes:
+
+- RFC-2.8 and RFC-3.8 (rename preserves NodeID): C to B. Python implements it in `astra_local.py`, and `tests/reference/test_semantics.py::test_rename_preserves_node_id` asserts it. Rust remains partial.
+- RFC-2.9 and RFC-3.9 (copy creates new NodeID with `derived_from`): C to B. Implemented in `astra_change_ops.py` and asserted in `test_semantics.py`. Rust remains partial.
+
+Confirmed unchanged: RFC-2.10 and RFC-3.10 (heuristic external rename provenance) and RFC-3.7 (split creates child ChangeIDs) remain F. No implementation exists in either language.
+
+Left at C pending evidence: RFC-2.13 (index reconstructibility) and RFC-2.15 (append-first publication), because no test found asserts the specific property.
+
 ## Linux Re-verification (December 2026)
 
 Several rows say vector verification was "Not run (Windows issues)". The following commands were run on Linux (Ubuntu, Python 3.12, rustc 1.75, Go 1.22, OpenJDK 17, Node 22) on the integrated branch containing the fixes in the three PRs. Per-row grades below were **not** changed; this section records evidence only.
@@ -86,8 +97,8 @@ Do not use "production-ready" merely because a feature works in a happy-path dem
 | RFC-2.5 | A pure rebase may preserve ChangeID and ChangeVersionID while creating a new RevisionID because the revision's parent set changes | SEMANTIC_MODEL.md | Model | Core | Implemented (behavior) | Implemented (astra_model.py.amend) | Partially (not explicitly tested as rebase) | Not run | ✅ amend behavior partial | B |
 | RFC-2.6 | A pure rebase may preserve ChangeID and ChangeVersionID while creating a new RevisionID if parent changes | SEMANTIC_MODEL.md | Model | Core | Implemented | Implemented | Partially | Not run | ✅ Design implemented | B |
 | RFC-2.7 | Amendment preserves ChangeID and produces a new ChangeVersionID; a revision referencing the amended version receives a new RevisionID | SEMANTIC_MODEL.md | Model | Core | Implemented (amend method) | Implemented (astra_model.py.amend) | Partially (not tested as end-to-end) | Not run | ✅ amend method verified | B |
-| RFC-2.8 | Explicit rename preserves NodeID | IDENTITIES.md | Identity | Core | Partially (design only, not fully implemented in Rust) | Implemented (Python) | Not run | Not run | ✅ NodeID preservation design | C |
-| RFC-2.9 | Explicit copy creates new NodeID and may record derived_from | IDENTITIES.md | Identity | Core | Partially | Implemented (Python) | Not run | Not run | ✅ Partial Python implementation | C |
+| RFC-2.8 | Explicit rename preserves NodeID | IDENTITIES.md | Identity | Core | Partially (design only, not fully implemented in Rust) | Implemented (Python) | Not run | Not run | ✅ NodeID preservation design | B |
+| RFC-2.9 | Explicit copy creates new NodeID and may record derived_from | IDENTITIES.md | Identity | Core | Partially | Implemented (Python) | Not run | Not run | ✅ Partial Python implementation | B |
 | RFC-2.10 | Ambiguous external delete/create activity must not silently invent lineage | IDENTITIES.md | Identity | Core | Not implemented | Not implemented | Not run | Not run | ✅ No implementation | F |
 | RFC-2.11 | ContentID = cryptographic hash(original canonical byte stream); compression/chunking/replicas/caches must not change ContentID | SEMANTIC_MODEL.md | Content | Core | Implemented (sha256 hashing) | Implemented (content_id function) | Passed (vector verification) | Not run | ✅ Vector verification | A |
 | RFC-2.12 | Attestations are separate immutable objects referencing stable subjects; adding new attestation does not rewrite the revision | SEMANTIC_MODEL.md | Attestation | Core | Partially (Attestation type exists with Ed25519 verification) | Implemented (astra_model.py) | Passed (unit tests verify canonical-byte signature) | Not run | ✅ Unit tests pass | B |
@@ -106,8 +117,8 @@ Do not use "production-ready" merely because a feature works in a happy-path dem
 | RFC-3.5 | Pure rebase of unchanged intent/content => same ChangeID, same ChangeVersionID, new RevisionID if parent changes | IDENTITIES.md | Change | Core | Implemented (behavior) | Implemented (astra_model.py) | Partially (rebase not explicitly tested end-to-end) | Not run | ✅ Partial end-to-end test | B |
 | RFC-3.6 | Amend => same ChangeID, new ChangeVersionID, new RevisionID | IDENTITIES.md | Change | Core | Implemented (amend method) | Implemented (astra_model.py.amend) | Partially (not tested as end-to-end) | Not run | ✅ amend method verified | B |
 | RFC-3.7 | Split => new child ChangeIDs; original handling must be specified before production freeze | IDENTITIES.md | Change | Future | Not implemented | Not implemented | Not run | Not run | ✅ No implementation | F |
-| RFC-3.8 | Explicit Astra rename => preserve NodeID | IDENTITIES.md | Node | Core | Partially (design, not fully Rust-implemented) | Implemented (Python) | Not run | Not run | ✅ Design status | C |
-| RFC-3.9 | Explicit copy => new NodeID with derived_from metadata | IDENTITIES.md | Node | Core | Partially | Implemented (Python) | Not run | Not run | ✅ Partial Python implementation | C |
+| RFC-3.8 | Explicit Astra rename => preserve NodeID | IDENTITIES.md | Node | Core | Partially (design, not fully Rust-implemented) | Implemented (Python) | Not run | Not run | ✅ Design status | B |
+| RFC-3.9 | Explicit copy => new NodeID with derived_from metadata | IDENTITIES.md | Node | Core | Partially | Implemented (Python) | Not run | Not run | ✅ Partial Python implementation | B |
 | RFC-3.10 | Heuristic external rename detection => identity provenance must be marked inferred; must not be represented as exact historical certainty | IDENTITIES.md | Node | Future | Not implemented | Not implemented | Not run | Not run | ✅ No implementation | F |
 
 ### RFC 4: Bootstrap Codec and Envelope
