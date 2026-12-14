@@ -63,6 +63,7 @@ pub enum SemanticCodecError {
     DuplicatePath,
     Validation(ValidationError),
     ObjectTypeMismatch,
+    InvalidSignature,
     NonCanonical,
 }
 
@@ -602,24 +603,24 @@ fn encode_attestation(kind: &[u8], inputs: &[ObjectId], affected_nodes: &[NodeId
     fn verify_ed25519_signature(
         signer_key: &[u8; 32],
         attestation: &AttestationType,
-    ) -> Result<(), StoreError> {
-        use rings::verify;
+    ) -> Result<(), SemanticCodecError> {
+        use ed25519_dalek::{Signature, Verifier, VerifyingKey};
         let msg = attestation_signing_bytes(
             &attestation.kind,
             &attestation.subject_id,
             &attestation.signer_key_id,
             &attestation.payload,
         );
-        // Rings Ed25519 verification: signature is 64 bytes, public key is 32 bytes
-        verify(
-            &rings::ed25519::PublicKey::from(*signer_key),
-            &msg,
-            &rings::ed25519::Signature::from(&attestation.signature),
-        )
-        .map_err(|_| StoreError::Corrupt {
-            key: rings::ed25519::PublicKey::from(*signer_key).into(),
-            reason: "invalid Ed25519 attestation signature".into(),
-        })
+        let key = VerifyingKey::from_bytes(signer_key)
+            .map_err(|_| SemanticCodecError::InvalidSignature)?;
+        let sig_bytes: [u8; 64] = attestation
+            .signature
+            .as_slice()
+            .try_into()
+            .map_err(|_| SemanticCodecError::InvalidSignature)?;
+        let sig = Signature::from_bytes(&sig_bytes);
+        key.verify(&msg, &sig)
+            .map_err(|_| SemanticCodecError::InvalidSignature)
     }
 
     fn encode_release_manifest(name: &[u8], revisions: &[ObjectId], artifacts: &[(Vec<u8>, ObjectId)], provenance: &[ObjectId], sequence: u64) -> Result<Vec<u8>, SemanticCodecError> {
@@ -742,61 +743,42 @@ mod tests {
 
     #[test]
     fn ed25519_signature_verification() {
-        use rings::generate;
+        use ed25519_dalek::{Signer, SigningKey};
 
-        // Generate a random Ed25519 key pair
-        let (pk, sk) = rings::ed25519::generate();
+        // Fixed key material keeps the test deterministic and avoids an RNG dependency.
+        let sk = SigningKey::from_bytes(&[7u8; 32]);
+        let pk = sk.verifying_key().to_bytes();
+        let to_hex = |bytes: &[u8]| -> String {
+            bytes.iter().map(|b| format!("{b:02x}")).collect()
+        };
+        let signer_key_id = to_hex(&pk);
+        let subject_id = "subject-1".to_string();
+        let kind = b"\x05review".to_vec();
+        let payload = b"test payload".to_vec();
 
-        // Create a test attestation
-        let subject_id = pk.to_hex(); // 32-byte public key as hex string (64 chars)
-        let signer_key_id = rings::ed25519::PublicKey::from(pk).to_hex(); // another 32-byte key as hex
-        // Actually, use the same key pair's public key as the signer_key_id
-        let signer_key_id_hex = pk.to_hex();
-        let payload = b"test payload";
+        let signing_bytes = attestation_signing_bytes(&kind, &subject_id, &signer_key_id, &payload);
+        let signature = sk.sign(&signing_bytes).to_bytes().to_vec();
 
-        // Sign the canonical signing bytes
-        let signing_bytes = attestation_signing_bytes(
-            b"\x05review", // predicate_type kind bytes
-            &subject_id,
-            &signer_key_id_hex,
-            payload,
-        );
-        let signature = rings::ed25519::sign(&sk, &signing_bytes);
-
-        // Build an attestation with the valid signature
         let att = AttestationType {
-            subject_id,
-            predicate_type: b"\x05review".to_vec(),
-            signer_key_id: signer_key_id_hex,
-            payload: payload.to_vec(),
-            signature: signature.to_vec(),
-            kind: b"\x05review".to_vec(),
+            subject_id: subject_id.clone(),
+            predicate_type: kind.clone(),
+            signer_key_id: signer_key_id.clone(),
+            payload: payload.clone(),
+            signature: signature.clone(),
+            kind: kind.clone(),
             inputs: vec![],
             affected_nodes: vec![],
             signatures: vec![signature.clone()],
         };
 
-        // Verify the valid signature
-        let result = verify_ed25519_signature(&pk, &att);
-        assert!(result.is_ok(), "valid signature should be accepted");
+        assert!(verify_ed25519_signature(&pk, &att).is_ok(), "valid signature should be accepted");
 
-        // Verify with a corrupted signature
         let mut bad_sig = signature.clone();
         bad_sig[0] ^= 0x01;
-        let att_bad = AttestationType {
-            signature: bad_sig,
-            ..att.clone()
-        };
-        let result = verify_ed25519_signature(&pk, &att_bad);
-        assert!(result.is_err(), "invalid signature should be rejected");
+        let att_bad = AttestationType { signature: bad_sig, ..att.clone() };
+        assert!(verify_ed25519_signature(&pk, &att_bad).is_err(), "corrupted signature should be rejected");
 
-        // Verify with a wrong message (different payload)
-        let other_payload = b"different payload";
-        let att_other = AttestationType {
-            payload: other_payload.to_vec(),
-            ..att.clone()
-        };
-        let result = verify_ed25519_signature(&pk, &att_other);
-        assert!(result.is_err(), "wrong message should be rejected");
+        let att_other = AttestationType { payload: b"different payload".to_vec(), ..att.clone() };
+        assert!(verify_ed25519_signature(&pk, &att_other).is_err(), "wrong message should be rejected");
     }
 }
