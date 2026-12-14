@@ -5,6 +5,26 @@
 
 This inventory is built from the specification files in `docs/specifications/` and maps every APEX requirement to its implementation status in the Rust core and Python reference implementation.
 
+## Linux Re-verification (December 2026)
+
+Several rows say vector verification was "Not run (Windows issues)". The following commands were run on Linux (Ubuntu, Python 3.12, rustc 1.75, Go 1.22, OpenJDK 17, Node 22) on the integrated branch containing the fixes in the three PRs. Per-row grades below were **not** changed; this section records evidence only.
+
+| Check | Command | Result |
+|-------|---------|--------|
+| Python reference suite (279 tests) | `python3 -m unittest discover -s tests/reference` | OK |
+| Rust workspace tests | `cargo test --workspace --all-targets` | OK (20 + 5 + 5) |
+| Full validation gate | `python3 tools/validate.py` | OK (Python, TypeScript x3, Go, Java, Cargo, benchmark) |
+| Self-hosting qualification | `python3 tools/self_host_check.py` | OK (247 paths, fsck clean, bundle restore, Astra-only second restore) |
+
+Shared golden vectors consumed by **both** the Python tests (`tests/reference/test_codec.py`, `test_semantic_codec.py`, `test_semantics.py`, `test_store.py`) and the Rust crates (`crates/astra-model/src/{model,semantic_codec,codec}.rs`, `crates/astra-store/src/lib.rs`) passed on Linux:
+
+- `tests/vectors/bootstrap-v0.tsv`
+- `tests/vectors/codec-v0.tsv`
+- `tests/vectors/semantic-codec-v0.tsv`
+- `tests/vectors/store-v0.tsv`
+
+Rows whose only blocker was Windows-specific vector runs (for example RFC-1.4, RFC-5.11, RFC-10.13) should be re-graded from this evidence during the per-row pass. Directory-fsync durability on Windows remains unverified and is still a documented gap (see `docs/specifications/LOOSE_OBJECT_STORE.md`).
+
 ## Specification Source Files
 
 The following specification files constitute the normative APEX-VCS specification:
