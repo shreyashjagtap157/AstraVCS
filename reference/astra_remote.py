@@ -21,7 +21,7 @@ import re
 from pathlib import Path
 
 from astra_codec import ObjectType
-from astra_http_sync import HTTPResumableSyncSession, HTTPSyncClient, HTTPSyncError
+from astra_http_sync import HTTPResumableSyncSession, HTTPSyncClient, HTTPSyncError, require_secure_transport
 from astra_local import LocalWorkspace, walk_history
 from astra_repository import AstraRepository, _atomic_replace
 
@@ -59,6 +59,10 @@ def add_remote(repo: AstraRepository, name: str, url: str, repo_name: str) -> No
         raise RemoteError(f"invalid remote name: {name!r}")
     if not url.startswith(("http://", "https://")):
         raise RemoteError("remote URL must start with http:// or https://")
+    try:
+        require_secure_transport(url)
+    except HTTPSyncError as exc:
+        raise RemoteError(str(exc)) from exc
     if not _NAME.match(repo_name):
         raise RemoteError(f"invalid remote repository name: {repo_name!r}")
     remotes = load_remotes(repo)

@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed. Not implemented. Awaiting decisions in "Decisions needed" below.
+Accepted for the Python reference implementation. Decisions below are recorded as made. Rust trust-store parity is not implemented.
 
 ## Context
 
@@ -26,17 +26,19 @@ Two constraints shape the design:
 5. **Storage.** Keep the private key file as ADR 0006 describes (permissions checked on load). The trust store holds only public keys and status; it is safe to commit or replicate.
 6. **Audit.** Every trust-store change is appended to the repository operation log so that changes are traceable.
 
-## Decisions needed
+## Decisions (recorded)
 
-1. **Revocation semantics.** Should revoking a key invalidate:
+The owner asked for the recommended choice on each item, so these are recorded as decided.
+
+1. **Revocation semantics (decided: both modes).** Decided: `compromised` rejects every attestation from the key; `retired` rejects attestations recorded at or after `revoked_at`. Question as originally posed:
    - (a) only attestations signed after `revoked_at` (time-bounded; history is preserved), or
    - (b) all attestations from that key (conservative; a compromised key casts doubt on everything it signed)?
    I recommend (b) for compromise and (a) for routine retirement, but this is a policy choice.
-2. **Trust-store authority.** Should the trust store be:
+2. **Trust-store authority (decided: repository-local).** Decided: option (a). Question as originally posed:
    - (a) repository-local, changed by whoever has write access, or
    - (b) governed by the hosted server, with changes requiring a server-side permission?
-3. **Timestamp source.** `revoked_at` and attestation times are only as trustworthy as their source. Should they come from the operator's clock, a signed timestamp from a trusted authority, or the server's log order?
-4. **Key storage default.** Keep the PEM file (ADR 0006 Option A), or move to the OS keyring for new installs?
+3. **Timestamp source (decided: operator clock, unauthenticated).** Decided: the operator's clock. These times are not authenticated. The `compromised` mode does not depend on them, and `retired` mode fails closed when an attestation has no recorded time.
+4. **Key storage default (decided: keep the PEM file).** Decided: ADR 0006 Option A is unchanged.
 
 ## Consequences
 

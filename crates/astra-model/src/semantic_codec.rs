@@ -619,7 +619,7 @@ fn encode_attestation(kind: &[u8], inputs: &[ObjectId], affected_nodes: &[NodeId
             .try_into()
             .map_err(|_| SemanticCodecError::InvalidSignature)?;
         let sig = Signature::from_bytes(&sig_bytes);
-        key.verify(&msg, &sig)
+        key.verify_strict(&msg, &sig)
             .map_err(|_| SemanticCodecError::InvalidSignature)
     }
 
@@ -739,6 +739,26 @@ mod tests {
         });
         assert_eq!(first.semantic_id(), second.semantic_id());
         assert_eq!(encode_semantic(&first).unwrap(), encode_semantic(&second).unwrap());
+    }
+
+    #[test]
+    fn ed25519_rejects_small_order_public_key() {
+        // The identity point (encoded as 0x01 followed by zeros) has small order.
+        // verify_strict refuses such keys, so a signature under it must never be accepted.
+        let mut weak_pk = [0u8; 32];
+        weak_pk[0] = 1;
+        let att = AttestationType {
+            subject_id: "ab".repeat(32),
+            predicate_type: b"\x05review".to_vec(),
+            signer_key_id: "00".repeat(32),
+            payload: b"payload".to_vec(),
+            signature: vec![0u8; 64],
+            kind: b"\x05review".to_vec(),
+            inputs: vec![],
+            affected_nodes: vec![],
+            signatures: vec![],
+        };
+        assert!(verify_ed25519_signature(&weak_pk, &att).is_err());
     }
 
     #[test]
