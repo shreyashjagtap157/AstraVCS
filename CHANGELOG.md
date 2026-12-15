@@ -3,6 +3,8 @@
 
 ## Unreleased (remote porcelain)
 
+- Bundle import rejects any zip entry the manifest does not declare, including path-traversal names, before anything is applied.
+- Added adversarial remote tests (`tests/reference/test_remote_adversarial.py`): invalid or missing tokens, read-only tokens cannot push or update refs, tampered objects, zip path traversal, and truncated bundles are all rejected without publishing refs.
 - Added `.github/workflows/validate.yml`: runs `tools/validate.py` and `tools/self_host_check.py` on push to main and on pull requests, with Rust pinned to 1.75.
 - Crates declare `rust-version = "1.75"`.
 
