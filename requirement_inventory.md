@@ -30,6 +30,15 @@ Checked against code and tests. No grade changes were needed.
 - RFC-6.4 to RFC-6.11 (loose store publication, corruption, convergence): stays B. Implemented and tested in Python; Rust is partial.
 - RFC-6.12 (Windows directory fsync) and RFC-6.13 (packed-store replacement): stay H. Neither is verifiable in this environment.
 
+## Per-Requirement Re-audit: CLI and Security (December 2026)
+
+The CLI and Security Audit tables were out of date. They listed clone, fetch, push, pull and token handling as absent, although PR #7 and earlier releases implement them, and their tests pass. Changes:
+
+- CLI: clone, fetch, push, pull moved from "Not yet implemented" to B. Checkout moved from "Not run" to B, backed by `test_local.py`.
+- Security: authentication and authorization moved from H to B. Key storage, key rotation, key revocation, secret handling, hooks/extensions and auditability moved from H to C, as described in each row's evidence.
+- Remote transport security stays H. The client accepts plain `http://` URLs, so bearer tokens travel unencrypted unless the deployment adds TLS. TLS termination is not part of the runtime.
+- Signing-key rotation and revocation remain unimplemented. They need a design decision before implementation.
+
 ## Linux Re-verification (December 2026)
 
 Several rows say vector verification was "Not run (Windows issues)". The following commands were run on Linux (Ubuntu, Python 3.12, rustc 1.75, Go 1.22, OpenJDK 17, Node 22) on the integrated branch containing the fixes in the three PRs. Per-row grades below were **not** changed; this section records evidence only.
@@ -386,19 +395,19 @@ The inventory correctly retains "Not run" for manual validation across all 105 r
 | hash integrity (SHA-256) | ✅ A | Verified across all operations |
 | signatures (Ed25519 attestation) | ✅ B | Attestation type exists in Rust and Python; normative signature verification implemented using canonical bytes per CANONICAL_IDENTITIES.md §3; unit tests pass; end-to-end integration pending |
 | identity (NodeID/ChangeID stability) | ✅ A | Verified across all operations |
-| authentication | 🔲 H | Not implemented/verified in current runtime |
-| authorization | 🔲 H | Not implemented/verified in current runtime |
+| authentication | ⚠️ B | Hashed bearer tokens with expiry and revocation, OIDC ID-token verification; tests: test_identity.py, test_enterprise_identity.py, test_platform_server.py |
+| authorization | ⚠️ B | Principal grants and capability checks on hosted routes; tested in test_platform_server.py and adversarial remote tests |
 | protected references | ⚠️ C | Design exists in master implementation plan; partial fsck integration |
-| key storage | 🔲 H | Not implemented in current runtime |
-| key rotation | 🔲 H | Not implemented in current runtime |
-| key revocation | 🔲 H | Not implemented in current runtime |
+| key storage | ⚠️ C | Bearer tokens stored only as SHA-256 hashes. Attestation signing keys are operator-managed and not stored by the runtime |
+| key rotation | ⚠️ C | Webhook secret rotation and token replacement exist. Signing-key rotation is not implemented (needs design) |
+| key revocation | ⚠️ C | Bearer token revocation exists and is tested. Signing-key revocation is not implemented (needs design) |
 | remote transport security | 🔲 H | Not implemented in current runtime |
-| secret handling | 🔲 H | Not implemented in current runtime |
+| secret handling | ⚠️ C | Tokens hashed at rest; client reads ASTRA_TOKEN and never persists it (test_remote_porcelain.py). Webhook secret rotation exists |
 | untrusted repository handling | ⚠️ C | fsck provides some handling; design present |
 | symbolic links | 🔲 H | Not implemented/verified |
-| hooks/extensions | 🔲 H | Not implemented in current runtime |
+| hooks/extensions | ⚠️ C | Plugins declare capabilities and webhooks (test_plugins_ai_agents.py, test_automation.py). No WASM or process sandbox |
 | supply-chain provenance | 🔲 H | Not implemented in current runtime |
-| auditability | 🔲 H | Not implemented in current runtime |
+| auditability | ⚠️ C | Hosted policy API changes are audited (test_policy_store.py). Repository-wide audit logging is not implemented |
 | backup confidentiality | 🔲 H | Not implemented in current runtime |
 | administrative controls | 🔲 H | Not implemented in current runtime |
 
@@ -494,14 +503,14 @@ The inventory correctly retains "Not run" for manual validation across all 105 r
 | amend | ⚠️ B | Partially verified |
 | log/history | ✅ A | Verified working |
 | history traversal | ✅ A | Verified working |
-| checkout | 🔲 Not run | Not yet tested |
+| checkout | ✅ B | Exercised by automated tests in test_local.py (executable bit on checkout) and by the dogfood run |
 | branch create | ✅ A | Verified working |
 | branch list | ✅ A | Verified working |
 | branch switch | ✅ A | Verified working |
-| clone | 🔲 Not run | Not yet implemented |
-| fetch | 🔲 Not run | Not yet implemented |
-| push | 🔲 Not run | Not yet implemented |
-| pull | 🔲 Not run | Not yet implemented |
+| clone | ⚠️ B | Implemented (PR #7); tests: test_remote_porcelain.py, test_cli_dogfood.py; verified over localhost and a non-loopback address |
+| fetch | ⚠️ B | Implemented (PR #7); tests: test_remote_porcelain.py, test_cli_dogfood.py |
+| push | ⚠️ B | Implemented with server-side compare-and-swap and incremental upload (PR #7); tests: test_remote_porcelain.py |
+| pull | ⚠️ B | Fast-forward and three-way merge with conflict recording (PR #7); tests: test_remote_porcelain.py, test_cli_dogfood.py |
 
 ---
 
