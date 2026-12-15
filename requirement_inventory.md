@@ -30,6 +30,16 @@ Checked against code and tests. No grade changes were needed.
 - RFC-6.4 to RFC-6.11 (loose store publication, corruption, convergence): stays B. Implemented and tested in Python; Rust is partial.
 - RFC-6.12 (Windows directory fsync) and RFC-6.13 (packed-store replacement): stay H. Neither is verifiable in this environment.
 
+## Per-Requirement Re-audit: RFC 7-8 and 10 (December 2026)
+
+- RFC-7.3 (Rust fixed-size identifier types): F to B. `ids.rs` defines `ObjectId([u8; 32])`, `NodeId([u8; 16])` and `ChangeId([u8; 16])`, so wrong byte lengths cannot be represented after construction. No test asserts the parse-time rejection directly, so B, not A.
+- RFC-8.1 to 8.6 (capability negotiation): confirmed B. `tests/reference/test_protocol_negotiation.py` and `test_platform_server.py` exercise the capabilities endpoint and negotiation.
+- RFC-8.7 (retaining old capabilities for downgrade): stays F. No removal or downgrade policy exists.
+- RFC-10.1 to 10.11 (identity digests and object encodings): confirmed A against shared vectors, which both languages consume.
+- RFC-10.12 (v1 extensions in Rust): stays C, as before.
+
+The RFC 7 rows not listed above (7.1, 7.2, 7.4 to 7.9, 7.11) were re-checked as part of earlier passes and are unchanged. RFC 7.10 (public ref-name grammar) stays F.
+
 ## Linux Re-verification (December 2026)
 
 Several rows say vector verification was "Not run (Windows issues)". The following commands were run on Linux (Ubuntu, Python 3.12, rustc 1.75, Go 1.22, OpenJDK 17, Node 22) on the integrated branch containing the fixes in the three PRs. Per-row grades below were **not** changed; this section records evidence only.
@@ -187,7 +197,7 @@ Do not use "production-ready" merely because a feature works in a happy-path dem
 |--------|---------------------|--------------|----------|----------|-------------|---------------|-------|-------------------|----------|----------------------|
 | RFC-7.1 | NodeID and ChangeID: exactly 16 bytes, lowercase hex in Python reference boundary | VALIDATION.md | Identifiers | Core | Implemented (fixed-size types) | Implemented (validate_node_id/validate_object_id) | Passed (vector verification) | Not run | ✅ vector verification | A |
 | RFC-7.2 | Object IDs: exactly 32 bytes, lowercase hex in Python reference boundary | VALIDATION.md | Identifiers | Core | Implemented (fixed-size types) | Implemented (validate_object_id) | Passed (vector verification) | Not run | ✅ vector verification | A |
-| RFC-7.3 | Rust uses fixed-size byte-array types; invalid byte lengths structurally unrepresentable after parsing | VALIDATION.md | Implementation | Core | Partially (fixed-size arrays provide structural unrepresentability) | N/A (Rust feature) | Not applicable | Not run | ✅ Rust type system design only | F |
+| RFC-7.3 | Rust uses fixed-size byte-array types; invalid byte lengths structurally unrepresentable after parsing | VALIDATION.md | Implementation | Core | Partially (fixed-size arrays provide structural unrepresentability) | N/A (Rust feature) | Not applicable | Not run | ✅ Rust type system design only | B |
 | RFC-7.4 | Bootstrap tree paths are raw relative byte paths using / as canonical component separator; reject empty paths, leading /, trailing /, NUL, empty components, . components, .. components, paths > 16 KiB | VALIDATION.md | Paths | Core | Partially (path validation) | Implemented (validate_path) | Passed (vector verification) | Not run | ✅ vector verification | A |
 | RFC-7.5 | Supported bootstrap kinds: file, directory, symlink; file/symlink require ContentID; directory entries do not carry ContentID in bootstrap v0; derived_from may not equal entry's own NodeID; same NodeID may appear only once in one Tree | VALIDATION.md | Node entries | Core | Implemented (NodeEntry) | Implemented (astra_model.py) | Passed (vector verification) | Not run | ✅ vector verification | A |
 | RFC-7.6 | Parent identifiers must be unique within each Revision or Operation | VALIDATION.md | Revisions | Core | Implemented (validation) | Implemented (astra_model.py) | Passed (vector verification) | Not run | ✅ vector verification | A |
