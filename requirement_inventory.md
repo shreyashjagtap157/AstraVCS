@@ -20,6 +20,16 @@ Confirmed unchanged: RFC-2.10 and RFC-3.10 (heuristic external rename provenance
 
 Left at C pending evidence: RFC-2.13 (index reconstructibility) and RFC-2.15 (append-first publication), because no test found asserts the specific property.
 
+## Per-Requirement Re-audit: RFC 4-6 (December 2026)
+
+Checked against code and tests. No grade changes were needed.
+
+- RFC-4.1 to RFC-4.6 (envelope and decoder): A confirmed. Python tests `test_codec.py` and `test_validation.py` cover malformed envelopes. Rust `codec.rs::rejects_malformed_envelopes` and the shared vectors cover the same rules.
+- RFC-5.2 to RFC-5.11 (semantic IDs and object encodings): A confirmed. The shared vectors `semantic-codec-v0.tsv` are consumed by both languages.
+- RFC-5.12 (v1 supplement): stays C. Python implements and tests it (`test_schema_v1.py`, `test_independent_conformance.py`). The Rust crates have no v1 schema code, so C is accurate.
+- RFC-6.4 to RFC-6.11 (loose store publication, corruption, convergence): stays B. Implemented and tested in Python; Rust is partial.
+- RFC-6.12 (Windows directory fsync) and RFC-6.13 (packed-store replacement): stay H. Neither is verifiable in this environment.
+
 ## Linux Re-verification (December 2026)
 
 Several rows say vector verification was "Not run (Windows issues)". The following commands were run on Linux (Ubuntu, Python 3.12, rustc 1.75, Go 1.22, OpenJDK 17, Node 22) on the integrated branch containing the fixes in the three PRs. Per-row grades below were **not** changed; this section records evidence only.
