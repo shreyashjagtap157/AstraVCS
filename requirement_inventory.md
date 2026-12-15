@@ -5,6 +5,10 @@
 
 This inventory is built from the specification files in `docs/specifications/` and maps every APEX requirement to its implementation status in the Rust core and Python reference implementation.
 
+## Per-Requirement Re-audit: RFC 1 (December 2026)
+
+- RFC-1.3 (format 0 to 1 migration preserves identities): C to B. `AstraRepository.migrate_to_format1` replaces only the format marker after fsck and link validation. `test_format1_conformance.py::test_format0_to_1_fixture_migration_is_identity_preserving` and `test_repository_format1.py::test_verified_bootstrap_migration_preserves_revision_identity` assert identity preservation, and a corrupt-repository refusal test passes. Rust migration remains partial.
+- RFC-1.1, RFC-1.2, RFC-1.4, RFC-1.5: grades confirmed against tests and unchanged. RFC-1.1's exact marker bytes are asserted by `test_format1_conformance.py`.
 ## Per-Requirement Re-audit: RFC 1-3 (December 2026)
 
 Grades re-checked against code and tests for the RFC 1-3 group. Changes:
@@ -24,6 +28,15 @@ The previous grades for RFC-9.1 to RFC-9.8 said "Not implemented" in both langua
 - RFC-9.3 (per-entry SHA-256): F to C. The reader verifies digests, but no test asserts that a digest mismatch is rejected.
 - RFC-9.6 (promise-based partial sync): F to C. The promise protocol exists in `astra_resumable_sync.py`, but it is not wired to bundles.
 - RFC-9.7 (duplicate, missing and mismatched entries): F to C. Unexpected entries are rejected as of PR #9. Missing entries and digest mismatches are not tested.
+## Per-Requirement Re-audit: RFC 4-6 (December 2026)
+
+Checked against code and tests. No grade changes were needed.
+
+- RFC-4.1 to RFC-4.6 (envelope and decoder): A confirmed. Python tests `test_codec.py` and `test_validation.py` cover malformed envelopes. Rust `codec.rs::rejects_malformed_envelopes` and the shared vectors cover the same rules.
+- RFC-5.2 to RFC-5.11 (semantic IDs and object encodings): A confirmed. The shared vectors `semantic-codec-v0.tsv` are consumed by both languages.
+- RFC-5.12 (v1 supplement): stays C. Python implements and tests it (`test_schema_v1.py`, `test_independent_conformance.py`). The Rust crates have no v1 schema code, so C is accurate.
+- RFC-6.4 to RFC-6.11 (loose store publication, corruption, convergence): stays B. Implemented and tested in Python; Rust is partial.
+- RFC-6.12 (Windows directory fsync) and RFC-6.13 (packed-store replacement): stay H. Neither is verifiable in this environment.
 
 ## Linux Re-verification (December 2026)
 
@@ -91,7 +104,7 @@ Do not use "production-ready" merely because a feature works in a happy-path dem
 |--------|---------------------|--------------|----------|----------|-------------|---------------|-------|-------------------|----------|----------------------|
 | RFC-1.1 | Repository format marker: `.astra/format` file contains `{"format":1,"operation_state":1,"semantic_map":1,"storage":"loose-v1"}\n` | REPOSITORY_FORMAT_1.md | Format | Core | Partially (vector verification not run on Windows) | Implemented (REPOSITORY_FORMAT_1 constant) | Partially (vector verification not run on Windows) | Not run (Windows permission issues) | ✅ Store key verification | B |
 | RFC-1.2 | Required layout: `.astra/format`, `.astra/semantic-map/`, `.astra/store/`, `.astra/state/` | REPOSITORY_FORMAT_1.md | Layout | Core | Implemented (AstraRepository.init creates all dirs) | Implemented (astra_repository.py) | Passed (vector verification) | Not run (Windows issues) | ✅ Store key verification | A |
-| RFC-1.3 | Migration from bootstrap format 0 to Format 1 does not rewrite ContentID, TreeID, ChangeID, ChangeVersionID, RevisionID, ViewID, OperationID, ConflictID, AttestationID, ReleaseManifestID | REPOSITORY_FORMAT_1.md | Migration | Core | Partially (migration tool exists but not fully tested) | Partially (recovery_orphan_mappings) | Not run | Not run | ✅ Migration behavior partial | C |
+| RFC-1.3 | Migration from bootstrap format 0 to Format 1 does not rewrite ContentID, TreeID, ChangeID, ChangeVersionID, RevisionID, ViewID, OperationID, ConflictID, AttestationID, ReleaseManifestID | REPOSITORY_FORMAT_1.md | Migration | Core | Partially (migration tool exists but not fully tested) | Partially (recovery_orphan_mappings) | Not run | Not run | ✅ Migration behavior partial | B |
 | RFC-1.4 | Tree and Revision IDs carry their schema version in their domain (ASTRA:TREE:V0 vs ASTRA:TREE:V1, ASTRA:REVISION:V0 vs ASTRA:REVISION:V1); v0 TreeID is distinct from v1 TreeID even if underlying bytes are identical | REPOSITORY_FORMAT_1.md | Identity | Core | Implemented (schema version encoding) | Implemented (astra_model.py schema_version) | Passed (vector verification) | Not run | ✅ Vector verification | A |
 | RFC-1.5 | StoreKeys and semantic mappings are preserved by current migration | REPOSITORY_FORMAT_1.md | Migration | Core | Implemented (publish_mapping) | Implemented (astra_repository.py) | Not run | Not run | ✅ Mapping preservation | B |
 
