@@ -5,6 +5,11 @@
 
 This inventory is built from the specification files in `docs/specifications/` and maps every APEX requirement to its implementation status in the Rust core and Python reference implementation.
 
+## Per-Requirement Re-audit: RFC 1 (December 2026)
+
+- RFC-1.3 (format 0 to 1 migration preserves identities): C to B. `AstraRepository.migrate_to_format1` replaces only the format marker after fsck and link validation. `test_format1_conformance.py::test_format0_to_1_fixture_migration_is_identity_preserving` and `test_repository_format1.py::test_verified_bootstrap_migration_preserves_revision_identity` assert identity preservation, and a corrupt-repository refusal test passes. Rust migration remains partial.
+- RFC-1.1, RFC-1.2, RFC-1.4, RFC-1.5: grades confirmed against tests and unchanged. RFC-1.1's exact marker bytes are asserted by `test_format1_conformance.py`.
+
 ## Linux Re-verification (December 2026)
 
 Several rows say vector verification was "Not run (Windows issues)". The following commands were run on Linux (Ubuntu, Python 3.12, rustc 1.75, Go 1.22, OpenJDK 17, Node 22) on the integrated branch containing the fixes in the three PRs. Per-row grades below were **not** changed; this section records evidence only.
@@ -71,7 +76,7 @@ Do not use "production-ready" merely because a feature works in a happy-path dem
 |--------|---------------------|--------------|----------|----------|-------------|---------------|-------|-------------------|----------|----------------------|
 | RFC-1.1 | Repository format marker: `.astra/format` file contains `{"format":1,"operation_state":1,"semantic_map":1,"storage":"loose-v1"}\n` | REPOSITORY_FORMAT_1.md | Format | Core | Partially (vector verification not run on Windows) | Implemented (REPOSITORY_FORMAT_1 constant) | Partially (vector verification not run on Windows) | Not run (Windows permission issues) | ✅ Store key verification | B |
 | RFC-1.2 | Required layout: `.astra/format`, `.astra/semantic-map/`, `.astra/store/`, `.astra/state/` | REPOSITORY_FORMAT_1.md | Layout | Core | Implemented (AstraRepository.init creates all dirs) | Implemented (astra_repository.py) | Passed (vector verification) | Not run (Windows issues) | ✅ Store key verification | A |
-| RFC-1.3 | Migration from bootstrap format 0 to Format 1 does not rewrite ContentID, TreeID, ChangeID, ChangeVersionID, RevisionID, ViewID, OperationID, ConflictID, AttestationID, ReleaseManifestID | REPOSITORY_FORMAT_1.md | Migration | Core | Partially (migration tool exists but not fully tested) | Partially (recovery_orphan_mappings) | Not run | Not run | ✅ Migration behavior partial | C |
+| RFC-1.3 | Migration from bootstrap format 0 to Format 1 does not rewrite ContentID, TreeID, ChangeID, ChangeVersionID, RevisionID, ViewID, OperationID, ConflictID, AttestationID, ReleaseManifestID | REPOSITORY_FORMAT_1.md | Migration | Core | Partially (migration tool exists but not fully tested) | Partially (recovery_orphan_mappings) | Not run | Not run | ✅ Migration behavior partial | B |
 | RFC-1.4 | Tree and Revision IDs carry their schema version in their domain (ASTRA:TREE:V0 vs ASTRA:TREE:V1, ASTRA:REVISION:V0 vs ASTRA:REVISION:V1); v0 TreeID is distinct from v1 TreeID even if underlying bytes are identical | REPOSITORY_FORMAT_1.md | Identity | Core | Implemented (schema version encoding) | Implemented (astra_model.py schema_version) | Passed (vector verification) | Not run | ✅ Vector verification | A |
 | RFC-1.5 | StoreKeys and semantic mappings are preserved by current migration | REPOSITORY_FORMAT_1.md | Migration | Core | Implemented (publish_mapping) | Implemented (astra_repository.py) | Not run | Not run | ✅ Mapping preservation | B |
 
