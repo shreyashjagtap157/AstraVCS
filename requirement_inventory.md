@@ -20,6 +20,14 @@ Confirmed unchanged: RFC-2.10 and RFC-3.10 (heuristic external rename provenance
 
 Left at C pending evidence: RFC-2.13 (index reconstructibility) and RFC-2.15 (append-first publication), because no test found asserts the specific property.
 
+## Per-Requirement Re-audit: RFC 9 Semantic Bundle Format 2 (December 2026)
+
+The previous grades for RFC-9.1 to RFC-9.8 said "Not implemented" in both languages. That is wrong for Python. `reference/astra_portable_bundle.py` writes and reads `astravcs-semantic-bundle-v2`, and `tests/reference/test_semantic_bundle_v2.py` and `test_bundle_v2_conformance.py` exercise it.
+
+- RFC-9.1, 9.2 (format and manifest), 9.4 (semantic ID tampering detected), 9.5 (creation refused when tree content is missing), 9.8 (legacy v1 still readable): F to B. Python implements and tests them; the Rust crates have no bundle v2 code.
+- RFC-9.3 (per-entry SHA-256): F to C. The reader verifies digests, but no test asserts that a digest mismatch is rejected.
+- RFC-9.6 (promise-based partial sync): F to C. The promise protocol exists in `astra_resumable_sync.py`, but it is not wired to bundles.
+- RFC-9.7 (duplicate, missing and mismatched entries): F to C. Unexpected entries are rejected as of PR #9. Missing entries and digest mismatches are not tested.
 ## Per-Requirement Re-audit: RFC 4-6 (December 2026)
 
 Checked against code and tests. No grade changes were needed.
@@ -218,14 +226,14 @@ Do not use "production-ready" merely because a feature works in a happy-path dem
 
 | Req ID | Requirement Meaning | Spec Section | Category | Priority | Rust Status | Python Status | Tests | Manual Validation | Evidence | Final Classification |
 |--------|---------------------|--------------|----------|----------|-------------|---------------|-------|-------------------|----------|----------------------|
-| RFC-9.1 | Semantic Bundle Format 2 is backend-neutral transfer format used by hosted repositories, agents, self-hosting, and service transports | SEMANTIC_BUNDLE_FORMAT_2.md | Format | Extension | Not implemented | Not implemented | Not run | Not run | ✅ No implementation | F |
-| RFC-9.2 | Manifest declares astravcs-semantic-bundle-v2, Repository Format 1, semantic schemas [0,1], published ref/workspace state, inventory of semantic/content entries | SEMANTIC_BUNDLE_FORMAT_2.md | Specification | Extension | Not implemented | Not implemented | Not run | Not run | ✅ No implementation | F |
-| RFC-9.3 | Every inventory entry carries independent SHA-256 digest of exact archive bytes | SEMANTIC_BUNDLE_FORMAT_2.md | Integrity | Extension | Not implemented | Not implemented | Not run | Not run | ✅ No implementation | F |
-| RFC-9.4 | Semantic entries additionally decoded and checked against canonical semantic IDs; content bytes checked against ContentID when imported | SEMANTIC_BUNDLE_FORMAT_2.md | Validation | Extension | Not implemented | Not implemented | Not run | Not run | ✅ No implementation | F |
-| RFC-9.5 | Creation fails if referenced Tree content object cannot be materialized; prevents silently incomplete semantic bundle | SEMANTIC_BUNDLE_FORMAT_2.md | Safety | Extension | Not implemented | Not implemented | Not run | Not run | ✅ No implementation | F |
-| RFC-9.6 | Partial/metadata-only synchronization must use explicit promise/sync protocol instead | SEMANTIC_BUNDLE_FORMAT_2.md | Protocol | Extension | Not implemented | Not implemented | Not run | Not run | ✅ No implementation | F |
-| RFC-9.7 | Duplicate ZIP entries, missing entries, digest mismatches, semantic-ID mismatches, unknown repository formats, and unsupported schema sets fail closed | SEMANTIC_BUNDLE_FORMAT_2.md | Safety | Extension | Not implemented | Not implemented | Not run | Not run | ✅ No implementation | F |
-| RFC-9.8 | Legacy astravcs-semantic-bundle-v1 archives remain readable | SEMANTIC_BUNDLE_FORMAT_2.md | Compatibility | Extension | Not implemented | Not implemented | Not run | Not run | ✅ No implementation | F |
+| RFC-9.1 | Semantic Bundle Format 2 is backend-neutral transfer format used by hosted repositories, agents, self-hosting, and service transports | SEMANTIC_BUNDLE_FORMAT_2.md | Format | Extension | Not implemented | Not implemented | Not run | Not run | ✅ No implementation | B |
+| RFC-9.2 | Manifest declares astravcs-semantic-bundle-v2, Repository Format 1, semantic schemas [0,1], published ref/workspace state, inventory of semantic/content entries | SEMANTIC_BUNDLE_FORMAT_2.md | Specification | Extension | Not implemented | Not implemented | Not run | Not run | ✅ No implementation | B |
+| RFC-9.3 | Every inventory entry carries independent SHA-256 digest of exact archive bytes | SEMANTIC_BUNDLE_FORMAT_2.md | Integrity | Extension | Not implemented | Not implemented | Not run | Not run | ✅ No implementation | C |
+| RFC-9.4 | Semantic entries additionally decoded and checked against canonical semantic IDs; content bytes checked against ContentID when imported | SEMANTIC_BUNDLE_FORMAT_2.md | Validation | Extension | Not implemented | Not implemented | Not run | Not run | ✅ No implementation | B |
+| RFC-9.5 | Creation fails if referenced Tree content object cannot be materialized; prevents silently incomplete semantic bundle | SEMANTIC_BUNDLE_FORMAT_2.md | Safety | Extension | Not implemented | Not implemented | Not run | Not run | ✅ No implementation | B |
+| RFC-9.6 | Partial/metadata-only synchronization must use explicit promise/sync protocol instead | SEMANTIC_BUNDLE_FORMAT_2.md | Protocol | Extension | Not implemented | Not implemented | Not run | Not run | ✅ No implementation | C |
+| RFC-9.7 | Duplicate ZIP entries, missing entries, digest mismatches, semantic-ID mismatches, unknown repository formats, and unsupported schema sets fail closed | SEMANTIC_BUNDLE_FORMAT_2.md | Safety | Extension | Not implemented | Not implemented | Not run | Not run | ✅ No implementation | C |
+| RFC-9.8 | Legacy astravcs-semantic-bundle-v1 archives remain readable | SEMANTIC_BUNDLE_FORMAT_2.md | Compatibility | Extension | Not implemented | Not implemented | Not run | Not run | ✅ No implementation | B |
 
 ### RFC 10: Canonical Identity Encoding
 
