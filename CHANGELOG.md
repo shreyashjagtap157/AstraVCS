@@ -3,6 +3,11 @@
 
 ## Unreleased (remote porcelain)
 
+- ADR 0007 (accepted for the Python reference): repository-local trust store `.astra/trust/keys.json` with active, retired and revoked keys. `compromised` revocation rejects all attestations from a key; `retired` revocation rejects attestations recorded at or after `revoked_at`. Added `astra trust add|retire|revoke|list`. Tests: `tests/reference/test_trust_store.py` (10).
+- Attestation verification in Rust uses `verify_strict`, which also rejects small-order public keys. Test: `ed25519_rejects_small_order_public_key`. Review record: `docs/security/attestation-verification-review.md` (not an independent audit).
+- Transport policy: the sync client refuses plain `http://` to non-loopback hosts unless `ASTRA_ALLOW_INSECURE_HTTP=1` is set. `https://` is always accepted. Remote configuration applies the same check. Tests: `tests/reference/test_transport_policy.py` (7).
+- `tools/two_machine_check.sh` and `docs/operations/two-machine-sync.md`: a two-machine sync check. Verified on loopback only, not yet across two machines.
+
 - Bundle import rejects any zip entry the manifest does not declare, including path-traversal names, before anything is applied.
 - Added adversarial remote tests (`tests/reference/test_remote_adversarial.py`): invalid or missing tokens, read-only tokens cannot push or update refs, tampered objects, zip path traversal, and truncated bundles are all rejected without publishing refs.
 - Added `.github/workflows/validate.yml`: runs `tools/validate.py` and `tools/self_host_check.py` on push to main and on pull requests, with Rust pinned to 1.75.

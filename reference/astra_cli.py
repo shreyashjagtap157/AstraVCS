@@ -8,6 +8,7 @@ from astra_repository import AstraRepository
 from astra_change_ops import cherry_pick,rebase_linear
 from astra_daemon import AstraDaemon
 from astra_merge import MergeEngine, begin_conflicted_merge, continue_conflicted_merge, abort_conflicted_merge, resolve_conflict
+from astra_trust_store import TrustStore
 from astra_remote import RemoteError, add_remote, remove_remote, load_remotes, fetch as remote_fetch, push as remote_push, pull as remote_pull, clone as remote_clone
 
 def _b(s:str)->bytes: return os.fsencode(s)
@@ -32,6 +33,11 @@ def main(argv=None)->int:
     x=sub.add_parser('fetch'); x.add_argument('remote',nargs='?',default='origin')
     x=sub.add_parser('push'); x.add_argument('remote',nargs='?',default='origin'); x.add_argument('branch',nargs='?'); x.add_argument('--force',action='store_true')
     x=sub.add_parser('pull'); x.add_argument('remote',nargs='?',default='origin')
+    x=sub.add_parser('trust'); ts=x.add_subparsers(dest='trust_cmd',required=True)
+    y=ts.add_parser('add'); y.add_argument('public_key_hex')
+    y=ts.add_parser('retire'); y.add_argument('key_id')
+    y=ts.add_parser('revoke'); y.add_argument('key_id'); y.add_argument('--mode',required=True,choices=['compromised','retired']); y.add_argument('--at',type=int,default=None)
+    ts.add_parser('list')
     x=sub.add_parser('merge'); x.add_argument('revision',nargs='?'); x.add_argument('--abort',action='store_true'); x.add_argument('--continue',dest='cont',action='store_true'); x.add_argument('--status',action='store_true')
     x=sub.add_parser('resolve'); x.add_argument('conflict_id'); x.add_argument('path'); x.add_argument('source',nargs='?'); x.add_argument('--delete',action='store_true')
     sub.add_parser('fsck'); sub.add_parser('recover-head'); sub.add_parser('reconcile-head'); sub.add_parser('migrate-format'); sub.add_parser('daemon'); x=sub.add_parser('resolve-head'); x.add_argument('--ref',action='append',default=[]); x.add_argument('--workspace',action='append',default=[]); sub.add_parser('head')
@@ -41,6 +47,14 @@ def main(argv=None)->int:
         if a.cmd=='clone':
             r=remote_clone(a.url,a.repo,a.path or a.repo); print(r['status'], r.get('revision',''), r['path']); return 0
         repo=discover(); ws=LocalWorkspace(repo)
+        if a.cmd=='trust':
+            store=TrustStore(repo)
+            if a.trust_cmd=='add': print(store.add_key(a.public_key_hex))
+            elif a.trust_cmd=='retire': store.retire(a.key_id)
+            elif a.trust_cmd=='revoke': store.revoke(a.key_id,a.mode,revoked_at=a.at)
+            else:
+                for kid,entry in sorted(store._load().items()): print(kid, entry['status'], entry.get('revoke_mode',''))
+            return 0
         if a.cmd=='remote':
             if a.remote_cmd=='add': add_remote(repo,a.name,a.url,a.repo)
             elif a.remote_cmd=='remove': remove_remote(repo,a.name)

@@ -1,12 +1,31 @@
 """HTTP bundle transport adapter for AstraVCS sync."""
 from __future__ import annotations
+import os,urllib.parse
 from pathlib import Path
 import tempfile,urllib.request,json
 from astra_portable_bundle import apply_portable_bundle,create_portable_bundle
 from astra_protocol import CompatibilityDescriptor,CURRENT_COMPATIBILITY,CompatibilityError
 class HTTPSyncError(RuntimeError):pass
+LOOPBACK_HOSTS=frozenset({'localhost','127.0.0.1','::1'})
+INSECURE_OVERRIDE_ENV='ASTRA_ALLOW_INSECURE_HTTP'
+
+def require_secure_transport(url):
+ """ADR-free transport policy: bearer tokens never travel in clear text off the loopback interface.
+
+ https is always accepted. Plain http is accepted only for loopback hosts, or when the operator
+ explicitly sets ASTRA_ALLOW_INSECURE_HTTP=1 for a network they already trust.
+ """
+ parts=urllib.parse.urlsplit(url)
+ if parts.scheme=='https':return
+ if parts.scheme!='http' or not parts.hostname:raise HTTPSyncError('remote URL must be https:// (or http:// on loopback)')
+ if parts.hostname in LOOPBACK_HOSTS:return
+ if os.environ.get(INSECURE_OVERRIDE_ENV)=='1':return
+ raise HTTPSyncError('refusing plaintext http to a non-loopback host; use https, or set '+INSECURE_OVERRIDE_ENV+'=1 on a trusted network')
+
 class HTTPSyncClient:
- def __init__(self,base_url,token):self.base=base_url.rstrip('/');self.token=token
+ def __init__(self,base_url,token):
+  require_secure_transport(base_url)
+  self.base=base_url.rstrip('/');self.token=token
  def _request(self,method,path,data=None,content_type=None):
   headers={'Authorization':'Bearer '+self.token}
   if content_type:headers['Content-Type']=content_type
